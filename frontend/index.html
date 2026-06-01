@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureBank — AML Detection</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --navy:    #0f2d5e;
+  --blue:    #1a56db;
+  --blue2:   #1e40af;
+  --sky:     #dbeafe;
+  --sky2:    #eff6ff;
+  --white:   #ffffff;
+  --gray50:  #f8fafc;
+  --gray100: #f1f5f9;
+  --gray200: #e2e8f0;
+  --gray400: #94a3b8;
+  --gray600: #475569;
+  --gray800: #1e293b;
+  --red:     #dc2626;
+  --red-bg:  #fef2f2;
+  --red-bd:  #fecaca;
+  --green:   #16a34a;
+  --green-bg:#f0fdf4;
+  --green-bd:#bbf7d0;
+  --amber:   #d97706;
+  --amber-bg:#fffbeb;
+  --amber-bd:#fde68a;
+  --text:    #0f172a;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--gray50);
+  color: var(--text);
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  background: var(--navy);
+  padding: 0 40px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.topbar-brand .shield {
+  width: 30px; height: 30px;
+  background: var(--blue);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.topbar-brand .shield svg {
+  width: 16px; height: 16px;
+  fill: none; stroke: white;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topbar-nav a {
+  color: rgba(255,255,255,0.65);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 5px;
+  text-decoration: none;
+  transition: all 0.15s;
+}
+
+.topbar-nav a:hover, .topbar-nav a.active {
+  background: rgba(255,255,255,0.1);
+  color: white;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.live-dot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #86efac;
+  font-weight: 500;
+}
+
+.live-dot::before {
+  content: '';
+  width: 7px; height: 7px;
+  background: #22c55e;
+  border-radius: 50%;
+  animation: blink 2s infinite;
+}
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.topbar-user {
+  display: flex; align-items: center; gap: 8px;
+}
+
+.avatar {
+  width: 30px; height: 30px;
+  background: var(--blue);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.user-name { color: white; font-size: 13px; font-weight: 500; }
+
+/* ─── SUBNAV ─── */
+.subnav {
+  background: white;
+  border-bottom: 1px solid var(--gray200);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.subnav a {
+  display: inline-block;
+  padding: 14px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray600);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+
+.subnav a:hover { color: var(--blue); }
+.subnav a.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* ─── PAGE BODY ─── */
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 40px 60px;
+}
+
+.page-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.page-title h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+
+.page-title p {
+  font-size: 13px;
+  color: var(--gray600);
+  font-weight: 400;
+}
+
+.breadcrumb {
+  font-size: 12px;
+  color: var(--gray400);
+  margin-bottom: 6px;
+  display: flex; align-items: center; gap: 5px;
+}
+
+.breadcrumb span { color: var(--navy); font-weight: 500; }
+
+/* ─── UPLOAD CARD ─── */
+.upload-card {
+  background: white;
+  border: 1px solid var(--gray200);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.card-head {
+  background: var(--sky2);
+  border-bottom: 1px solid var(--gray200);
+  padding: 14px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-head-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-head-title svg {
+  width: 15px; height: 15px;
+  stroke: var(--blue); fill: none;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.card-body { padding: 22px; }
+
+.upload-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.upload-zone {
+  flex: 1;
+  min-width: 260px;
+  border: 1.5px dashed var(--gray200);
+  border-radius: 8px;
+  padding: 24px 20px;
+  text-align: center;
+  background: var(--gray50);
+  transition: all 0.2s;
+}
+
+.upload-zone:hover {
+  border-color: var(--blue);
+  background: var(--sky2);
+}
+
+.upload-zone-icon {
+  width: 40px; height: 40px;
+  background: var(--sky);
+  border-radius: 8px;
+  margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.upload-zone-icon svg {
+  width: 20px; height: 20px;
+  stroke: var(--blue); fill: none;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.upload-zone h4 { font-size: 14px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+.upload-zone p { font-size: 12px; color: var(--gray400); margin-bottom: 12px; }
+
+input[type=file] {
+  font-size: 12px;
+  color: var(--gray600);
+  width: 100%;
+}
+
+input[type=file]::file-selector-button {
+  background: white;
+  border: 1px solid var(--gray200);
+  color: var(--blue);
+  padding: 6px 14px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-right: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+input[type=file]::file-selector-button:hover {
+  background: var(--sky2);
+  border-color: var(--blue);
+}
+
+.upload-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.btn-primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  background: var(--blue);
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.btn-primary:hover { background: var(--blue2); }
+.btn-primary:active { transform: scale(0.98); }
+
+.btn-primary svg {
+  width: 15px; height: 15px;
+  fill: none; stroke: white;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.status-bar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--blue);
+  font-weight: 500;
+}
+
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid var(--sky);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.success-bar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 500;
+}
+
+.success-bar svg {
+  width: 15px; height: 15px;
+  stroke: var(--green); fill: none;
+  stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ─── METRIC CARDS ─── */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media(max-width:900px){ .metrics{grid-template-columns:repeat(2,1fr);} }
+@media(max-width:520px){ .metrics{grid-template-columns:1fr;} }
+
+.metric-card {
+  background: white;
+  border: 1px solid var(--gray200);
+  border-radius: 10px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--blue);
+}
+
+.metric-card.red::before { background: var(--red); }
+.metric-card.green::before { background: var(--green); }
+.metric-card.amber::before { background: var(--amber); }
+
+.metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gray400);
+  margin-bottom: 8px;
+}
+
+.metric-value {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.metric-sub {
+  font-size: 11px;
+  color: var(--gray400);
+}
+
+/* ─── ALERT BANNER ─── */
+.alert-banner {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-left: 4px solid #ea580c;
+  border-radius: 8px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.alert-label {
+  background: #ea580c;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.alert-text { font-size: 13px; color: #7c2d12; }
+
+.alert-blink {
+  width: 7px; height: 7px;
+  background: #ea580c;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: blink 1.5s infinite;
+}
+
+/* ─── BOTTOM GRID ─── */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media(max-width:960px){ .bottom-grid{grid-template-columns:1fr;} }
+
+/* ─── TABLE CARD ─── */
+.data-card {
+  background: white;
+  border: 1px solid var(--gray200);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.data-card-head {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--gray200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+}
+
+.data-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.count-pill {
+  font-size: 12px;
+  color: var(--gray600);
+  background: var(--gray100);
+  border: 1px solid var(--gray200);
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table th {
+  padding: 10px 18px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gray400);
+  background: var(--gray50);
+  border-bottom: 1px solid var(--gray200);
+  text-align: left;
+}
+
+table td {
+  padding: 13px 18px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--gray100);
+  vertical-align: middle;
+  color: var(--gray800);
+}
+
+table tr:last-child td { border-bottom: none; }
+table tbody tr:hover td { background: var(--sky2); }
+
+.acct-id {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue);
+  font-family: monospace;
+}
+
+.risk-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.risk-track {
+  flex: 1;
+  height: 5px;
+  background: var(--gray100);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.risk-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.risk-pct {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 34px;
+  text-align: right;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pill::before {
+  content: '';
+  width: 5px; height: 5px;
+  border-radius: 50%;
+}
+
+.pill-high {
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid var(--red-bd);
+}
+.pill-high::before { background: var(--red); }
+
+.pill-low {
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid var(--green-bd);
+}
+.pill-low::before { background: var(--green); }
+
+.pill-medium {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid var(--amber-bd);
+}
+.pill-medium::before { background: var(--amber); }
+
+.empty-row td {
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--gray400);
+}
+
+.empty-row .empty-icon {
+  width: 38px; height: 38px;
+  background: var(--gray100);
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.empty-row .empty-icon svg {
+  width: 18px; height: 18px;
+  stroke: var(--gray400); fill: none;
+  stroke-width: 1.5;
+}
+
+.empty-row p { font-size: 13px; }
+
+/* ─── CHART CARD ─── */
+.chart-card {
+  background: white;
+  border: 1px solid var(--gray200);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.chart-body { padding: 20px; }
+
+/* ─── FOOTER ─── */
+.footer {
+  background: var(--navy);
+  margin-top: 60px;
+  padding: 18px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer p { font-size: 12px; color: rgba(255,255,255,0.45); }
+.footer span { font-size: 12px; color: rgba(255,255,255,0.3); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="shield">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    SecureBank
+  </div>
+  <nav class="topbar-nav">
+    <a href="#">Overview</a>
+    <a href="#" class="active">AML Detection</a>
+    <a href="#">Transactions</a>
+    <a href="#">Reports</a>
+    <a href="#">Settings</a>
+  </nav>
+  <div class="topbar-right">
+    <div class="live-dot">System Online</div>
+    <div class="topbar-user">
+      <div class="avatar">AK</div>
+      <span class="user-name">Admin</span>
+    </div>
+  </div>
+</div>
+
+<!-- SUBNAV -->
+<div class="subnav">
+  <a href="#" class="active">Mule Detection</a>
+  <a href="#">Account Monitoring</a>
+  <a href="#">Risk Scoring</a>
+  <a href="#">Audit Logs</a>
+</div>
+
+<!-- PAGE -->
+<div class="page">
+
+  <!-- TITLE -->
+  <div class="page-title-row">
+    <div class="page-title">
+      <div class="breadcrumb">AML Module <span>›</span> <span>Mule Account Detection</span></div>
+      <h1>AI Mule Account Detection</h1>
+      <p>Upload transaction data to identify suspicious accounts using machine learning models.</p>
+    </div>
+  </div>
+
+  <!-- UPLOAD CARD -->
+  <div class="upload-card">
+    <div class="card-head">
+      <div class="card-head-title">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload Transaction Dataset
+      </div>
+      <span style="font-size:11px;color:var(--gray400);">Accepted format: .CSV</span>
+    </div>
+    <div class="card-body">
+      <div class="upload-row">
+        <div class="upload-zone">
+          <div class="upload-zone-icon">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </div>
+          <h4>Select CSV File</h4>
+          <p>Transaction records for the AI model to analyse</p>
+          <input type="file" id="csvFile" accept=".csv">
+        </div>
+        <div class="upload-side">
+          <button class="btn-primary" onclick="analyzeData()">
+            <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Run AI Detection
+          </button>
+          <div class="status-bar" id="loadingBar">
+            <div class="spinner"></div>
+            <span>Analysing transactions…</span>
+          </div>
+          <div class="success-bar" id="doneBanner">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Analysis complete
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics">
+    <div class="metric-card">
+      <div class="metric-label">Total Transactions</div>
+      <div class="metric-value" id="totalTransactions">—</div>
+      <div class="metric-sub">Records processed</div>
+    </div>
+    <div class="metric-card amber">
+      <div class="metric-label">Suspicious Accounts</div>
+      <div class="metric-value" id="suspiciousAccounts">—</div>
+      <div class="metric-sub">Flagged for review</div>
+    </div>
+    <div class="metric-card red">
+      <div class="metric-label">High Risk Alerts</div>
+      <div class="metric-value" id="highRisk">—</div>
+      <div class="metric-sub">Immediate action required</div>
+    </div>
+    <div class="metric-card green">
+      <div class="metric-label">Fraud Probability</div>
+      <div class="metric-value" id="fraudScore">—</div>
+      <div class="metric-sub">Weighted model output</div>
+    </div>
+  </div>
+
+  <!-- ALERT BANNER -->
+  <div class="alert-banner">
+    <div class="alert-blink"></div>
+    <div class="alert-label">LIVE AML ALERT</div>
+    <div class="alert-text">Suspicious mule account activity monitoring is active. All transactions are being scored in real time.</div>
+  </div>
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+
+    <!-- TABLE -->
+    <div class="data-card">
+      <div class="data-card-head">
+        <span class="data-card-title">Suspicious Account Analysis</span>
+        <span class="count-pill" id="tableCount">No data loaded</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Account ID</th>
+            <th>Risk Score</th>
+            <th>Status</th>
+            <th>Alert Level</th>
+          </tr>
+        </thead>
+        <tbody id="resultTable">
+          <tr class="empty-row">
+            <td colspan="4">
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+              <p>Upload a CSV file and run detection to see results</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-card">
+      <div class="data-card-head">
+        <span class="data-card-title">Fraud Analytics</span>
+      </div>
+      <div class="chart-body">
+        <canvas id="fraudChart" height="320"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <p>© 2024 SecureBank — Anti-Money Laundering Division</p>
+  <span>Confidential — Internal Use Only</span>
+</div>
+
+<script>
+let fraudChartInstance = null;
+
+function getRiskColor(score) {
+  if (score >= 70) return { fill: '#dc2626', track: '#fecaca' };
+  if (score >= 40) return { fill: '#d97706', track: '#fde68a' };
+  return { fill: '#16a34a', track: '#bbf7d0' };
+}
+
+async function analyzeData() {
+  const fileInput = document.getElementById('csvFile');
+  const file = fileInput.files[0];
+  if (!file) { alert("Please select a CSV file first."); return; }
+
+  document.getElementById('loadingBar').style.display = 'flex';
+  document.getElementById('doneBanner').style.display = 'none';
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const response = await fetch('http://127.0.0.1:5000/upload', { method: 'POST', body: formData });
+    const data = await response.json();
+
+    if (data.error) {
+      alert(data.error);
+      document.getElementById('loadingBar').style.display = 'none';
+      return;
+    }
+
+    // CARDS
+    document.getElementById('totalTransactions').textContent = data.total_transactions.toLocaleString();
+    document.getElementById('suspiciousAccounts').textContent = data.suspicious_accounts.toLocaleString();
+    document.getElementById('highRisk').textContent = data.high_risk.toLocaleString();
+    document.getElementById('fraudScore').textContent = data.fraud_probability + '%';
+
+    // TABLE
+    const table = document.getElementById('resultTable');
+    table.innerHTML = '';
+    document.getElementById('tableCount').textContent = data.results.length + ' accounts';
+
+    data.results.forEach(item => {
+      const score = parseFloat(item.risk_score);
+      const c = getRiskColor(score);
+      const pillClass = item.alert === 'HIGH' ? 'pill-high' : score >= 40 ? 'pill-medium' : 'pill-low';
+
+      table.innerHTML += `
+        <tr>
+          <td><span class="acct-id">${item.account_id}</span></td>
+          <td>
+            <div class="risk-wrap">
+              <div class="risk-track">
+                <div class="risk-fill" style="width:${score}%;background:${c.fill};"></div>
+              </div>
+              <span class="risk-pct" style="color:${c.fill};">${score}%</span>
+            </div>
+          </td>
+          <td><span class="pill ${pillClass}">${item.status}</span></td>
+          <td><span class="pill ${pillClass}">${item.alert}</span></td>
+        </tr>`;
+    });
+
+    // CHART
+    if (fraudChartInstance) fraudChartInstance.destroy();
+
+    const ctx = document.getElementById('fraudChart');
+    fraudChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Legitimate', 'Suspicious', 'High Risk'],
+        datasets: [{
+          label: 'Accounts',
+          data: [
+            data.total_transactions - data.suspicious_accounts,
+            data.suspicious_accounts,
+            data.high_risk
+          ],
+          backgroundColor: ['#dcfce7','#fef9c3','#fee2e2'],
+          borderColor: ['#16a34a','#d97706','#dc2626'],
+          borderWidth: 1.5,
+          borderRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            labels: { color: '#475569', font: { family: 'Inter', size: 12 } }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#94a3b8', font: { family: 'Inter', size: 12 } },
+            grid: { color: '#f1f5f9' }
+          },
+          y: {
+            ticks: { color: '#94a3b8', font: { family: 'Inter', size: 12 } },
+            grid: { color: '#f1f5f9' }
+          }
+        }
+      }
+    });
+
+    document.getElementById('loadingBar').style.display = 'none';
+    document.getElementById('doneBanner').style.display = 'flex';
+
+  } catch (error) {
+    console.error(error);
+    document.getElementById('loadingBar').style.display = 'none';
+    alert("Backend connection failed. Make sure your Flask server is running at http://127.0.0.1:5000");
+  }
+}
+</script>
+</body>
+</html>
+
